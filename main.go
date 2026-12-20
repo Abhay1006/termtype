@@ -751,21 +751,26 @@ func (m model) View() string {
 	cursorLine := -1
 	col := 0
 	for i, t := range target {
-		if i == 0 || target[i-1] == ' ' {
-			wordLen := 0
-			for j := i; j < len(target) && target[j] != ' '; j++ {
-				wordLen++
+		ch := string(t)
+		width := lipgloss.Width(ch)
+		// Prefer wrapping before a word, but split oversized words at the
+		// next character that would overflow the terminal line.
+		needed := width
+		if i > 0 && target[i-1] == ' ' {
+			end := i
+			for end < len(target) && target[end] != ' ' {
+				end++
 			}
-			if col > 0 && col+wordLen+1 > maxWidth {
-				lines = append(lines, b.String())
-				b.Reset()
-				col = 0
-			}
+			needed = lipgloss.Width(string(target[i:end])) + 1
+		}
+		if col > 0 && col+needed > maxWidth {
+			lines = append(lines, b.String())
+			b.Reset()
+			col = 0
 		}
 		if i == len(input) {
 			cursorLine = len(lines)
 		}
-		ch := string(t)
 		switch {
 		case i < len(input) && input[i] == t:
 			b.WriteString(correctStyle.Render(ch))
@@ -780,7 +785,7 @@ func (m model) View() string {
 		default:
 			b.WriteString(pendingStyle.Render(ch))
 		}
-		col++
+		col += width
 	}
 	lines = append(lines, b.String())
 	if cursorLine < 0 {

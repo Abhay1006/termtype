@@ -12,6 +12,35 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+func TestViewWrapsLongWords(t *testing.T) {
+	tests := []struct {
+		name   string
+		width  int
+		target string
+		input  string
+		want   [visibleLines]string
+	}{
+		{"exact fit", 4, "abcd", "", [visibleLines]string{"abcd"}},
+		{"one over", 4, "abcde", "", [visibleLines]string{"abcd", "e"}},
+		{"after space", 4, "x abcdef", "", [visibleLines]string{"x", "abcd", "ef"}},
+		{"whole words", 6, "ab cd ef", "", [visibleLines]string{"ab cd", "ef"}},
+		{"wide runes", 5, "界界界", "", [visibleLines]string{"界界", "界"}},
+		{"cursor at wrap", 3, "abcdefghijkl", "abcdef", [visibleLines]string{"def", "ghi", "jkl"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := model{cfg: settings{mode: modeCustom}, width: tc.width, target: tc.target, input: tc.input}
+			lines := strings.Split(m.View(), "\n")
+			// The text starts below the status line and a blank line.
+			for i, want := range tc.want {
+				if got := strings.TrimSpace(lines[2+i]); got != want {
+					t.Errorf("visible line %d = %q, want %q", i+1, got, want)
+				}
+			}
+		})
+	}
+}
+
 func TestConsistency(t *testing.T) {
 	tests := []struct {
 		name    string
