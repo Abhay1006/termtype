@@ -960,12 +960,8 @@ func main() {
 			fail("reading text: %v", err)
 		}
 		if *filePath == "-" {
-			tty, err := os.Open("/dev/tty")
-			if err != nil {
-				fail("opening /dev/tty: %v", err)
-			}
-			defer tty.Close()
-			programOpts = append(programOpts, tea.WithInput(tty))
+			// stdin supplied the text; read keystrokes from the platform's terminal.
+			programOpts = append(programOpts, tea.WithInputTTY())
 		}
 		cfg = settings{mode: modeCustom, customText: customText}
 	} else {
